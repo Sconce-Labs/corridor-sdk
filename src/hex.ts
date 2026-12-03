@@ -1,5 +1,28 @@
-import { randomBytes } from "node:crypto";
 import type { Bytes32 } from "./types.js";
+
+/** Lowercase hex of `bytes`, without a prefix. Works in browsers and Node. */
+export function bytesToHex(bytes: Uint8Array): string {
+  let out = "";
+  for (const b of bytes) out += b.toString(16).padStart(2, "0");
+  return out;
+}
+
+/** Bytes of a hex string (an optional `0x` prefix is ignored). */
+export function hexToBytes(hex: string): Uint8Array {
+  const h = hex.replace(/^0x/, "");
+  if (h.length % 2 !== 0 || /[^0-9a-fA-F]/.test(h)) throw new Error(`not hex: ${hex}`);
+  const out = new Uint8Array(h.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(h.slice(2 * i, 2 * i + 2), 16);
+  return out;
+}
+
+/** 32 bytes from the platform CSPRNG (`crypto.getRandomValues`: browsers, Node ≥ 19). */
+export function randomBytes32(): Uint8Array {
+  const c = (globalThis as { crypto?: Crypto }).crypto;
+  if (!c?.getRandomValues)
+    throw new Error("no crypto.getRandomValues: a CSPRNG is required");
+  return c.getRandomValues(new Uint8Array(32));
+}
 
 /** BN254 scalar field modulus — values must be reduced below this. */
 export const BN254_FR =
@@ -8,7 +31,7 @@ export const BN254_FR =
 export function toBytes32(v: bigint | number | Uint8Array | string): Bytes32 {
   let hex: string;
   if (v instanceof Uint8Array) {
-    hex = Buffer.from(v).toString("hex");
+    hex = bytesToHex(v);
   } else if (typeof v === "string") {
     hex = v.replace(/^0x/, "");
   } else {
@@ -18,8 +41,10 @@ export function toBytes32(v: bigint | number | Uint8Array | string): Bytes32 {
   return `0x${hex.padStart(64, "0")}` as Bytes32;
 }
 
-export function bytes32ToBuffer(b: Bytes32): Buffer {
-  return Buffer.from(b.replace(/^0x/, "").padStart(64, "0"), "hex");
+/** The 32 bytes of a word. (Named for history: it returns a `Uint8Array`,
+ *  which a Node `Buffer` also is.) */
+export function bytes32ToBuffer(b: Bytes32): Uint8Array {
+  return hexToBytes(b.replace(/^0x/, "").padStart(64, "0"));
 }
 
 export function bytes32ToBigInt(b: Bytes32): bigint {
@@ -40,7 +65,7 @@ export function isBytes32(s: string): s is Bytes32 {
 export function randomFieldElement(): Bytes32 {
   let v: bigint;
   do {
-    v = BigInt(`0x${randomBytes(32).toString("hex")}`);
+    v = BigInt(`0x${bytesToHex(randomBytes32())}`);
   } while (v >= BN254_FR);
   return toBytes32(v);
 }

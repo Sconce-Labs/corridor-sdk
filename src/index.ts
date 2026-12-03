@@ -21,9 +21,10 @@ import type {
 import { SorobanReader } from "./soroban.js";
 import { buildWitness } from "./witness.js";
 import { fromEnv } from "./networks.js";
+import { bytesToHex, hexToBytes } from "./hex.js";
 
 export * from "./types.js";
-export { TESTNET, MAINNET, fromEnv, DisclosureTag } from "./networks.js";
+export { TESTNET, TESTNET_M3, MAINNET, fromEnv, DisclosureTag } from "./networks.js";
 export {
   buildWitness,
   statementMessage,
@@ -50,6 +51,13 @@ export {
 export { SorobanReader } from "./soroban.js";
 export type { PassRecord } from "./soroban.js";
 export { verifyWitnessLocally } from "./verify-local.js";
+export {
+  PUBLIC_INPUT_NAMES,
+  circuitInputs,
+  enterOperation,
+  submitEnter,
+} from "./enter.js";
+export type { EnterResult } from "./enter.js";
 export type { LocalCheck } from "./verify-local.js";
 export * from "./hex.js"; // incl. randomSecret, assertStrongSecret (audit H5)
 
@@ -114,7 +122,7 @@ export class Corridor {
     if (!res.ok) throw new Error(`prover ${res.status}: ${await res.text()}`);
     const { proof } = (await res.json()) as { proof: string };
     return {
-      bytes: Uint8Array.from(Buffer.from(proof.replace(/^0x/, ""), "hex")),
+      bytes: hexToBytes(proof),
       publicInputs: witness.publicInputs,
     };
   }
@@ -132,7 +140,7 @@ export class Corridor {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         corridorId,
-        proof: `0x${Buffer.from(proof.bytes).toString("hex")}`,
+        proof: `0x${bytesToHex(proof.bytes)}`,
         publicInputs: proof.publicInputs,
       }),
     });

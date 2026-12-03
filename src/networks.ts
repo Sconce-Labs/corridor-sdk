@@ -11,6 +11,18 @@ export const TESTNET: CorridorConfig = {
   attestationContractId: "CCHWKVRCEKPJHEXREP5SCZ4TEKNBFYEFYA2VR3SET5AMG4WOC76LDL4K",
 };
 
+/**
+ * Stellar testnet: the M3 stack (2026-10-06), whose corridor 0x…04 runs the
+ * real UltraHonk verifier and accepts the test issuer of
+ * scripts/gen-testnet-fixture.ts. Use it to prove and enter end to end.
+ */
+export const TESTNET_M3: CorridorConfig = {
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  networkPassphrase: "Test SDF Network ; September 2015",
+  registryContractId: "CDNVUEYOSIJE56XUVS432PJ3OUR32MA7WQXOLFMOTKC7RWFPW66ILABX",
+  attestationContractId: "CCB4AQDGWYM27UPOGHL4RMBG7RWSP23ZZCRYU7LYWWLI4N4IMEEIRMPA",
+};
+
 /** Placeholder — Corridor is not on Stellar mainnet yet. */
 export const MAINNET: Omit<
   CorridorConfig,
