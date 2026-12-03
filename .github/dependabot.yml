@@ -7,6 +7,11 @@ updates:
     groups:
       dev:
         patterns: ["@types/*", "prettier", "tsx", "typescript", "typedoc"]
+    ignore:
+      # typedoc 0.28 supports TypeScript up to 6.0; a 7.x bump breaks
+      # `npm ci` for every job. Lift this once typedoc accepts TypeScript 7.
+      - dependency-name: "typescript"
+        versions: [">=7"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
