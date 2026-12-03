@@ -51,6 +51,8 @@ already have it).
 | `sign` · `verify` · `publicKey` · `randomIssuerKey` · `GRUMPKIN_P` · `SCHNORR_CHALLENGE_DST` | local | ✅ the Grumpkin Schnorr primitives, pinned to `noir-lang/schnorr` v0.4.0 |
 | `poseidon2` · `CONFORMANCE_VECTORS` · `holderBinding` · `statementMessage` · `issuerIdOf` | local | ✅ the hash helpers the circuit uses |
 | `randomSecret` / `randomFieldElement` · `assertStrongSecret` | local | ✅ CSPRNG `holder_secret` + a weak-value guard (`buildWitness` enforces it) |
+| `circuitInputs(witness)` · `PUBLIC_INPUT_NAMES` | local | ✅ the input map for Noir's `noir.execute`, so a holder proves **in process**, in Node or a browser, with `@noir-lang/noir_js` 1.0.0-beta.9 and `@aztec/bb.js` 0.87.0 (`{ keccak: true }`) |
+| `enterOperation(...)` · `submitEnter(cfg, signer, ...)` | Soroban write | ✅ builds, simulates, signs and submits `enter` from an account you control. Proven on testnet 2026-12-03, tx [`28d34fc6…9eb6`](https://stellar.expert/explorer/testnet/tx/28d34fc6a7035a0f3aa85537fd31bff2a49bdc50976b9461109e3dfad3799eb6). The signing account is visible next to the pass; use the relayer for unlinkability |
 | `requestProof(witness)` | HTTP | ⏳ needs a local Noir prover (`proverUrl`) — M3/M6 |
 | `enter(corridorId, proof)` | HTTP | ⏳ needs a fee-sponsoring tx-relayer (`relayerUrl`) — M6 |
 
@@ -132,6 +134,33 @@ const witness = c.buildWitness(
 const proof = await c.requestProof(witness);   // POSTs to proverUrl (a process YOU control)
 await c.enter(corridorId, proof);              // via relayerUrl (M6)
 ```
+
+#### Proving in process, and entering directly
+
+The SDK runs in browsers as well as Node: randomness comes from
+`crypto.getRandomValues`, and nothing imports `node:*`. To prove without a
+prover service, and to submit `enter` yourself:
+
+```ts
+import { Noir } from "@noir-lang/noir_js";              // 1.0.0-beta.9
+import { UltraHonkBackend } from "@aztec/bb.js";        // 0.87.0
+import { circuitInputs, submitEnter, TESTNET_M3 } from "@corridor/verify";
+import circuit from "./corridor_eligibility.json";      // `nargo compile` of corridor-circuits
+
+const { witness: w } = await new Noir(circuit).execute(circuitInputs(witness));
+const backend = new UltraHonkBackend(circuit.bytecode);
+const { proof } = await backend.generateProof(w, { keccak: true });   // the verifier's flavour
+
+const { txHash, status } = await submitEnter(TESTNET_M3, signer, corridorId, proof, witness.publicInputs);
+await c.isCleared(corridorId, witness.nullifier);       // → true
+```
+
+On 2026-12-03 this was run against corridor `0x…04` on the M3 testnet stack:
+- registry `CDNVUEYO…LABX`, attestation `CCB4AQDG…RMPA`;
+- the proof took about 10 s in Node, and the verification key matched the committed one byte for byte (SHA-256 `f994ec68…`, the policy's `vk_hash`);
+- `enter` succeeded and `is_cleared` returned `true`.
+
+`submitEnter` signs with your account, which then appears next to the pass. Holders who need unlinkability wait for the relayer (M6).
 
 `buildWitness` **throws locally** on an expired credential, one below the
 corridor's `min_cred_epoch` floor, a wrong issuer, a bad signature, or an

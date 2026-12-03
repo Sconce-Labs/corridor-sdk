@@ -14,7 +14,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import type { Bytes32, CorridorConfig, CorridorPolicy } from "./types.js";
-import { bytes32ToBuffer } from "./hex.js";
+import { bytes32ToBuffer, bytesToHex } from "./hex.js";
 
 // A well-formed but unfunded source account is enough for simulation.
 const SIM_SOURCE = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
@@ -57,16 +57,15 @@ export class SorobanReader {
     const p = r.value as Record<string, unknown>;
     return {
       operator: String(p.operator),
-      acceptedIssuers: (p.accepted_issuers as Buffer[]).map(
-        (x) => `0x${Buffer.from(x).toString("hex")}` as Bytes32,
+      acceptedIssuers: (p.accepted_issuers as Uint8Array[]).map(
+        (x) => `0x${bytesToHex(x as Uint8Array)}` as Bytes32,
       ),
       minTier: Number(p.min_tier),
       requiredDisclosures: Number(p.required_disclosures),
       minCredEpoch: BigInt(p.min_cred_epoch as bigint),
       verifier: String(p.verifier),
-      vkHash: `0x${Buffer.from(p.vk_hash as Buffer).toString("hex")}` as Bytes32,
-      auditorPubkey:
-        `0x${Buffer.from(p.auditor_pubkey as Buffer).toString("hex")}` as Bytes32,
+      vkHash: `0x${bytesToHex(p.vk_hash as Uint8Array)}` as Bytes32,
+      auditorPubkey: `0x${bytesToHex(p.auditor_pubkey as Uint8Array)}` as Bytes32,
       nowToleranceSecs: BigInt(p.now_tolerance_secs as bigint),
       paused: Boolean(p.paused),
     };
@@ -113,8 +112,7 @@ export class SorobanReader {
       tag: Number(p.tag),
       ledger: Number(p.ledger),
       timestamp: BigInt(p.timestamp as bigint),
-      auditorBlob:
-        `0x${Buffer.from(p.auditor_blob as Buffer).toString("hex")}` as Bytes32,
+      auditorBlob: `0x${bytesToHex(p.auditor_blob as Uint8Array)}` as Bytes32,
     };
   }
 }

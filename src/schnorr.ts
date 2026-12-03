@@ -13,10 +13,9 @@
 
 import { weierstrass } from "@noble/curves/abstract/weierstrass.js";
 import { Field } from "@noble/curves/abstract/modular.js";
-import { randomBytes } from "node:crypto";
 import { poseidon2 } from "./poseidon.js";
 import type { Bytes32 } from "./types.js";
-import { toBytes32, bytes32ToBigInt } from "./hex.js";
+import { toBytes32, bytes32ToBigInt, bytesToHex, randomBytes32 } from "./hex.js";
 
 /** BN254 Fr — Grumpkin's base field. */
 export const GRUMPKIN_P =
@@ -75,7 +74,7 @@ const joinLimbs = (lo: Bytes32, hi: Bytes32): bigint =>
   bytes32ToBigInt(lo) + bytes32ToBigInt(hi) * HALF;
 
 const randScalar = (): bigint =>
-  BigInt(`0x${randomBytes(32).toString("hex")}`) % GRUMPKIN_Q;
+  BigInt(`0x${bytesToHex(randomBytes32())}`) % GRUMPKIN_Q;
 
 /** Random private key scalar in [1, q). */
 export function randomIssuerKey(): Bytes32 {
