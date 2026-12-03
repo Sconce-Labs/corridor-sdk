@@ -11,8 +11,8 @@
  * Grumpkin: y² = x³ − 17 over Fp = BN254 Fr; scalar field q = BN254 Fq.
  */
 
-import { weierstrassPoints } from "@noble/curves/abstract/weierstrass";
-import { Field } from "@noble/curves/abstract/modular";
+import { weierstrass } from "@noble/curves/abstract/weierstrass.js";
+import { Field } from "@noble/curves/abstract/modular.js";
 import { randomBytes } from "node:crypto";
 import { poseidon2 } from "./poseidon.js";
 import type { Bytes32 } from "./types.js";
@@ -38,12 +38,12 @@ const GX = 1n;
 const GY = 0x02cf135e7506a45d632d270d45f1181294833fc48d823f272cn;
 // (checked on-curve + against noir-lang/schnorr's pinned vector in schnorr.test.ts)
 
-const { ProjectivePoint: GrumpkinPoint } = weierstrassPoints({
-  a: 0n,
-  b: Fp.create(-17n),
-  Fp,
+const GrumpkinPoint = weierstrass({
+  p: GRUMPKIN_P,
   n: GRUMPKIN_Q,
   h: 1n,
+  a: 0n,
+  b: Fp.create(-17n),
   Gx: GX,
   Gy: GY,
 });
